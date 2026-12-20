@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0viNX6SeyB06JGoFUJETNkmfzMRNQUqgLd7F2R52QF4=' https://race.netkeiba.com/api/api_get_jra_odds.html; base-uri 'none'; form-action 'none'">
+<title>公開オッズ取得</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const params = new URLSearchParams(location.hash.slice(1));
+  const raceId = params.get('race_id');
+  const action = params.get('action');
+  const nonce = params.get('nonce');
+  if (window.parent === window || !/^\d{12}$/.test(raceId || '') ||
+      !['init', 'update'].includes(action) || !/^[a-f0-9-]{36}$/.test(nonce || '')) return;
+  const send = (payload) => window.parent.postMessage(
+    { type: 'keiba-public-odds', nonce, payload }, 'https://yuito3784.github.io'
+  );
+  window.keibaLensQuote = (payload) => send(payload);
+  const url = new URL('https://race.netkeiba.com/api/api_get_jra_odds.html');
+  url.search = new URLSearchParams({
+    pid: 'api_get_jra_odds', input: 'UTF-8', output: 'jsonp',
+    race_id: raceId, type: '1', action, sort: 'odds', compress: '0',
+    callback: 'keibaLensQuote'
+  }).toString();
+  const script = document.createElement('script');
+  script.referrerPolicy = 'no-referrer';
+  script.src = url.href;
+  script.onerror = () => send({ status: 'error' });
+  document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>
